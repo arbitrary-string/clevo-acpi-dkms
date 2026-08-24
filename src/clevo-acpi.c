@@ -599,6 +599,16 @@ static int clevo_acpi_suspend(struct device *dev)
 	for (int i = 0; i < CLEVO_ZONE_COUNT; i++)
 		clevo_ec_kbd_zone_color_set(i, 0);
 
+	// Zone color and master brightness are separate EC-side controls
+	// (command 0xCA sub-IDs 0x03-0x0B/0x07 vs 0x06, or the kbd_type==1
+	// _DSM path entirely) -- zeroing zone color alone leaves the
+	// backlight lit on any board whose illumination is actually gated by
+	// the brightness scalar rather than (or in addition to) zone color.
+	// clevo_kbled_set(0) doesn't clobber kb_toggle_brightness (only a
+	// >0 value updates it), so clevo_acpi_resume() below still restores
+	// the correct pre-suspend level.
+	clevo_kbled_set(&priv->kb_led, 0);
+
 	return 0;
 }
 
@@ -1413,4 +1423,4 @@ module_platform_driver(clevo_acpi_driver);
 
 MODULE_DESCRIPTION("Clevo ACPI driver");
 MODULE_LICENSE("GPL");
-MODULE_VERSION("0.3.0");
+MODULE_VERSION("0.3.1");
